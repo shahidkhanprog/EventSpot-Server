@@ -31,18 +31,21 @@ exports.register = asyncHandler(async (req, res) => {
     throw ApiError.badRequest("Invalid account type");
   }
 
-  if (await User.findOne({ email })) {
+  const existingUser = await User.findOne({ email });
+  if (existingUser?.isVerified) {
     throw ApiError.badRequest("User already exists");
   }
 
-  const user = await User.create({
-    name,
-    email,
-    password,
-    phone,
-    role,
-    isVerified: false,
-  });
+  const user =
+    existingUser ||
+    (await User.create({
+      name,
+      email,
+      password,
+      phone,
+      role,
+      isVerified: false,
+    }));
 
   const otp = await issueOtp(email, OTP_TYPES.VERIFY);
 
@@ -50,10 +53,10 @@ exports.register = asyncHandler(async (req, res) => {
     await sendVerificationOTPEmail(email, otp, user.name);
   } catch (emailError) {
     console.error("Registration OTP email failed:", emailError.message);
-    return res.status(201).json({
-      success: true,
+    return res.status(503).json({
+      success: false,
       message:
-        "Registration successful, but we couldn't send the verification email. Please use 'Forgot Password' to resend the code.",
+        "Your account is saved, but we couldn't send the verification email. Please try registering again to resend the code.",
       email: user.email,
       emailError: true,
     });
@@ -61,7 +64,9 @@ exports.register = asyncHandler(async (req, res) => {
 
   res.status(201).json({
     success: true,
-    message: "Registration successful. Please verify your email with the OTP sent.",
+    message: existingUser
+      ? "Verification code resent. Please check your email."
+      : "Registration successful. Please verify your email with the OTP sent.",
     email: user.email,
   });
 });
