@@ -20,7 +20,7 @@ const nodeEnv = process.env.NODE_ENV || "development";
 
 // Origins that were allowed before configuration moved to the environment.
 // Prefer setting CLIENT_URL / CORS_ORIGINS and removing this default.
-const LEGACY_ORIGINS = ["https://eventspot-jet.vercel.app/"];
+const LEGACY_ORIGINS = ["https://eventspot-jet.vercel.app"];
 
 const env = {
   nodeEnv,
